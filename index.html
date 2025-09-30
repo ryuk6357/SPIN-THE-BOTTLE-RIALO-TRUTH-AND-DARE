@@ -1,0 +1,327 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Spin the Bottle - Truth or Dare</title>
+  <style>
+    body {
+      font-family: 'Segoe UI', sans-serif;
+      text-align: center;
+      background-color: #121212;
+      color: #f1f1f1;
+      margin: 0;
+      padding: 0;
+    }
+    h1 {
+      margin-top: 20px;
+    }
+    .container {
+      padding: 20px;
+    }
+    .hidden {
+      display: none;
+    }
+    button, select, input {
+      padding: 10px 15px;
+      font-size: 16px;
+      margin: 10px;
+      border: none;
+      border-radius: 5px;
+    }
+    button {
+      background-color: #00b894;
+      color: white;
+      cursor: pointer;
+      transition: background-color 0.3s;
+    }
+    button:hover {
+      background-color: #019875;
+    }
+
+    .game-area {
+      position: relative;
+      width: 400px;
+      height: 400px;
+      margin: 40px auto;
+    }
+
+    .bottle {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      width: 120px;
+      height: 120px;
+      /* Note: For this to work in a local file, you need a local image or a working URL. 
+         I will assume the provided URL is functional for this environment. */
+      background-image: url('https://gcdnb.pbrd.co/images/sAodMrCvnMVZ.png?o=1');
+      background-size: contain;
+      background-repeat: no-repeat;
+      background-position: center;
+      transform: translate(-50%, -50%) rotate(0deg);
+      transition: transform 4s ease-out;
+      cursor: pointer;
+    }
+
+    .player {
+      position: absolute;
+      transform-origin: center;
+      transform: translate(-50%, -50%);
+      font-weight: bold;
+      color: #00b894; /* Changed color for better visibility against dark background */
+      text-shadow: 1px 1px 2px #000;
+      padding: 5px;
+      border-radius: 3px;
+    }
+
+    .options {
+      margin-top: 20px;
+    }
+
+    .result {
+      margin-top: 20px;
+      font-size: 20px;
+    }
+
+    input[type="text"] {
+      width: 200px;
+      background-color: #333;
+      color: #f1f1f1;
+      border: 1px solid #00b894;
+    }
+  </style>
+</head>
+<body>
+  <h1>Spin the Bottle - Truth or Dare</h1>
+  <div class="container">
+    <div id="start-screen">
+      <button onclick="showPlayerCount()">Start Game</button>
+    </div>
+
+    <div id="player-count-screen" class="hidden">
+      <p>How many people want to play?</p>
+      <select id="player-count">
+        <option value="">-- Select --</option>
+        <option value="2">2</option>
+        <option value="3">3</option>
+        <option value="4">4</option>
+        <option value="5">5</option>
+        <option value="6">6</option>
+        <option value="7">7</option>
+        <option value="8">8</option>
+        <option value="9">9</option>
+        <option value="10">10</option>
+      </select>
+      <br/>
+      <button onclick="showNameInputs()">Next</button>
+    </div>
+
+    <div id="name-input-screen" class="hidden">
+      <h2>Enter Player Names</h2>
+      <form id="names-form"></form>
+      <button onclick="startGame()">Start Game</button>
+    </div>
+
+    <div id="game-screen" class="hidden">
+      <div class="game-area" id="game-area">
+        <div class="bottle" id="bottle" onclick="spinBottle()"></div>
+        </div>
+      <div class="result" id="selected-player">Click the bottle to spin!</div>
+      <div class="options hidden" id="truth-dare-options">
+        <button onclick="showPrompt('truth')">Truth 🤔</button>
+        <button onclick="showPrompt('dare')">Dare 😈</button>
+      </div>
+      <div class="result" id="prompt"></div>
+    </div>
+  </div>
+
+  <script>
+    const truthPrompts = [ 
+      "What's the one Rialo feature you believe is most undervalued right now?",
+      "What is the riskiest transaction you've performed on the Rialo DEX?",
+      "Do you believe the Rialo Token is currently overvalued, undervalued, or fairly priced?",
+      "What is the highest percentage loss you've ever taken on a single DeFi trade?",
+      "If you had the power, what is the first change you would implement on the Rialo platform?",
+      "Which other Web3 project do you view as Rialo's biggest competitor?",
+      "What's one piece of advice you'd give to a newcomer on the Rialo platform?",
+      "What is the biggest FUD (Fear, Uncertainty, Doubt) about Rialo that you've heard?",
+      "What is the longest you have staked a token on any platform?",
+      "What's the biggest FOMO (Fear of Missing Out) trade you ever regretted?",
+      "What is the most complicated part of the Rialo ecosystem you still don't fully grasp?",
+      "If you had $1,000 to invest, how much would you put into Rialo right now?",
+      "Have you ever tried to run a crypto node or validator?",
+      "What's the one feature Rialo is missing that would make you use it daily?",
+      "What is your personal price prediction for the Rialo token by year-end?",
+      "On a scale of 1-10, how likely are you to refer a friend to Rialo?",
+      "What is your go-to crypto snack or drink while trading?",
+      "Have you ever set a ridiculous buy/sell limit order that actually hit?",
+      "Have you ever accidentally sent tokens to the wrong address?",
+      "What is your crypto guilty pleasure (e.g., meme coin, specific chart pattern)?",
+      "What is the most amount of money you have spent on a single gas fee?",
+      "Have you ever lied about your bag size (holdings) to someone?",
+      "What is the silliest crypto-related purchase you've ever made?",
+      "What is your current real-life profession or field of study?",
+      "Who in this community do you secretly think is the most knowledgeable Rialo whale?"
+    ];
+    const darePrompts = [
+      "Go to the Rialo DEX and initiate a swap transaction. Share the estimated gas fee.",
+      "Find the Rialo contract address and paste the first 5 characters of a recent transaction hash.",
+      "Change your social media bio for 1 hour to read: 'Rialo Degen 🚀.'",
+      "Tweet a positive original thought about Rialo's community (and share the link).",
+      "Explain the concept of Slippage in a 10-second voice note.",
+      "Go to the Rialo documentation and paste the title of the second section you find.",
+      "Use three emojis to describe your portfolio's performance today.",
+      "Temporarily change your profile picture to the Rialo Logo for 1 hour.",
+      "Open your wallet app on your phone and show the last token received.",
+      "Give an enthusiastic, 15-second sales pitch for Rialo in a silly accent.",
+      "Send a one-sentence, positive, non-project message to a random person in your contact list.",
+      "Find the total TVL (Total Value Locked) on the Rialo platform right now and share the number.",
+      "Draw the Rialo logo from memory in a digital tool and post the picture.",
+      "Write a two-line poem about the challenges of Impermanent Loss.",
+      "Send a message using only crypto acronyms (e.g., 'WAGMI, fren. LFG!') to the chat/group.",
+      "Spell out 'RI-A-LO' using common household objects and show it.",
+      "Do a 10-second celebratory dance like you just hit a new All-Time High.",
+      "Name three different Layer 1 blockchains without pausing for breath.",
+      "Find a piece of fresh fruit and take a picture of it next to your laptop.",
+      "Give a sincere compliment to the person who sits opposite you (virtually or in person).",
+      "Explain the Blockchain Trilemema using only your hands.",
+      "Quickly name three different Rialo staking/farming pool names.",
+      "Post a message using only the alt-text feature in your next tweet/message.",
+      "For the next 5 minutes, end every message you send with: 'Keep building'"
+    ];
+
+    let players = [];
+    let currentPlayer = "";
+    let currentRotation = 0;
+    let isSpinning = false; // Add a lock to prevent re-spinning during animation
+
+    function showPlayerCount() {
+      document.getElementById('start-screen').classList.add('hidden');
+      document.getElementById('player-count-screen').classList.remove('hidden');
+    }
+
+    function showNameInputs() {
+      const count = parseInt(document.getElementById('player-count').value);
+      if (!count || count < 2 || count > 10) {
+        alert("Please select a valid number of players (2-10).");
+        return;
+      }
+
+      const form = document.getElementById('names-form');
+      form.innerHTML = ''; // Clear previous inputs
+      for (let i = 0; i < count; i++) {
+        form.innerHTML += `<input type="text" placeholder="Player ${i + 1} name" id="player-${i}" required /><br/>`;
+      }
+
+      document.getElementById('player-count-screen').classList.add('hidden');
+      document.getElementById('name-input-screen').classList.remove('hidden');
+    }
+
+    function startGame() {
+      players = [];
+      const form = document.getElementById('names-form');
+      
+      // FIX: Use querySelectorAll to specifically target the generated input fields
+      const nameInputs = document.querySelectorAll('#names-form input[type="text"]');
+
+      nameInputs.forEach(input => {
+        const name = input.value.trim();
+        // Only add non-empty names
+        if (name) {
+          players.push(name);
+        }
+      });
+
+      if (players.length < 2) {
+        alert("Please enter at least two player names.");
+        return;
+      }
+      
+      // Clear previous labels and reset game display
+      document.getElementById('selected-player').textContent = "Click the bottle to spin!";
+      document.getElementById('prompt').textContent = "";
+      document.getElementById('truth-dare-options').classList.add('hidden');
+
+      renderPlayerLabels();
+
+      document.getElementById('name-input-screen').classList.add('hidden');
+      document.getElementById('game-screen').classList.remove('hidden');
+    }
+
+    function renderPlayerLabels() {
+      const gameArea = document.getElementById('game-area');
+
+      // Remove old labels
+      const oldLabels = document.querySelectorAll('.player');
+      oldLabels.forEach(label => label.remove());
+
+      const radius = 150;
+      const centerX = 200;
+      const centerY = 200;
+      const angleBetween = 360 / players.length;
+
+      players.forEach((name, i) => {
+        // Adjust angle calculation to point the bottle's top towards the player's position
+        // The bottle image might be oriented slightly off, so -90 degree offset is a good starting point.
+        const angle = angleBetween * i - 90; 
+        const rad = angle * (Math.PI / 180);
+        const x = centerX + radius * Math.cos(rad);
+        const y = centerY + radius * Math.sin(rad);
+
+        const div = document.createElement('div');
+        div.className = 'player';
+        div.style.left = `${x}px`;
+        div.style.top = `${y}px`;
+        div.textContent = name;
+        gameArea.appendChild(div);
+      });
+    }
+
+    function spinBottle() {
+      if (isSpinning) return; // Prevent multiple spins
+      isSpinning = true;
+      
+      const bottle = document.getElementById('bottle');
+      const playerCount = players.length;
+      
+      // Select a random index for the player
+      const selectedIndex = Math.floor(Math.random() * playerCount);
+
+      // Calculate the base angle for the selected player
+      const anglePerPlayer = 360 / playerCount;
+      // The bottle's image top is initially pointing to a specific direction (let's say 90 deg based on CSS)
+      // We target the center of the player label's position.
+      const targetAngle = selectedIndex * anglePerPlayer + 90; 
+
+      // Add full rotations + target offset
+      const spins = 4 + Math.floor(Math.random() * 3); // 4–6 full spins
+      const totalRotation = spins * 360 + targetAngle;
+
+      // Ensure the rotation is relative to the previous final angle for smooth, continuous spinning
+      currentRotation += totalRotation;
+
+      // Apply the new rotation
+      bottle.style.transition = 'transform 4s ease-out';
+      bottle.style.transform = `translate(-50%, -50%) rotate(${currentRotation}deg)`;
+
+      document.getElementById('truth-dare-options').classList.add('hidden');
+      document.getElementById('prompt').textContent = "";
+      document.getElementById('selected-player').textContent = "Spinning...";
+
+      setTimeout(() => {
+        isSpinning = false; // Re-enable spinning
+        currentPlayer = players[selectedIndex];
+        document.getElementById('selected-player').textContent = `🔥 Selected: ${currentPlayer} 🔥`;
+        document.getElementById('truth-dare-options').classList.remove('hidden');
+      }, 4000); // Matches the CSS transition time
+    }
+
+    function showPrompt(type) {
+      const promptList = type === 'truth' ? truthPrompts : darePrompts;
+      const prompt = promptList[Math.floor(Math.random() * promptList.length)];
+      document.getElementById('prompt').innerHTML = `**${type.toUpperCase()}** for ${currentPlayer}:<br/> ${prompt}`;
+      document.getElementById('truth-dare-options').classList.add('hidden');
+    }
+  </script>
+</body>
+</html>
